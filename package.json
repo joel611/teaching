@@ -1,11 +1,12 @@
 {
   "name": "teaching",
-  "type": "module",
   "private": true,
+  "type": "module",
   "scripts": {
     "build": "slidev build",
     "dev": "slidev --open",
-    "export": "slidev export"
+    "export": "slidev export",
+    "sd": "bunx slidev-decks"
   },
   "dependencies": {
     "@slidev/cli": "^53.1.0",
