@@ -8,7 +8,9 @@ This repository uses [Slidev](https://sli.dev/) for presentations and [slidev-de
 bun install
 ```
 
-The `sd` script runs `slidev-decks` through `bunx`.
+This is a Bun workspace. A deck that needs its own dependencies can have a `package.json` in its directory; other decks use the root dependencies.
+
+The `sd` script runs `slidev-decks`.
 
 ## Decks
 
@@ -41,4 +43,16 @@ bun run sd build --all          # build all decks into dist/<deck-name>/
 bun run sd export 01-agentic-dev # export one deck
 ```
 
-For deployment under a URL prefix, use the appropriate `--base` option; see the [slidev-decks documentation](https://github.com/afonsojramos/slidev-decks#usage). The existing `bun run build`, `bun run dev`, and `bun run export` scripts still target the root `slides.md`, not the decks in `decks/`. Netlify and Vercel currently use that single-deck build; deploying all decks requires updating their build and routing configuration.
+The `bun run build`, `bun run dev`, and `bun run export` scripts target the root `slides.md`, not the decks in `decks/`.
+
+## Deploy
+
+Every push to `main` deploys all decks to GitHub Pages through `.github/workflows/deploy.yml`. The site root is an index page that lists every deck, using the `title`, `date`, and `author` from its frontmatter.
+
+One-time setup: in the repository settings, under Pages, set the source to **GitHub Actions**.
+
+```bash
+bun run build:pages  # build the same site locally into dist/
+```
+
+The base path `/teaching/` in the `build:pages` script must match the repository name.

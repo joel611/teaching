@@ -1,0 +1,4 @@
+[install]
+# Bun defaults to isolated installs in workspaces. Slidev themes and addons
+# need to be resolvable from the root node_modules.
+linker = "hoisted"

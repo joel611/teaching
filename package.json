@@ -2,16 +2,23 @@
   "name": "teaching",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "decks/*"
+  ],
   "scripts": {
     "build": "slidev build",
+    "build:pages": "slidev-decks build --all --base /teaching/ -- --router-mode hash",
     "dev": "slidev --open",
     "export": "slidev export",
-    "sd": "bunx slidev-decks"
+    "sd": "slidev-decks"
   },
   "dependencies": {
     "@slidev/cli": "^53.1.0",
     "@slidev/theme-default": "latest",
     "@slidev/theme-seriph": "latest",
     "vue": "^3.5.33"
+  },
+  "devDependencies": {
+    "slidev-decks": "^1.2.1"
   }
 }
