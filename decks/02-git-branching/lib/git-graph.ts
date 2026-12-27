@@ -2,7 +2,7 @@
 
 export type Op =
   | { t: 'branch', name: string, from: string }
-  | { t: 'commit', b: string, id: string, tag?: string }
+  | { t: 'commit', b: string, id: string, tag?: string, warn?: boolean }
   | { t: 'merge', from: string, into: string, id: string, tag?: string, warn?: boolean, squash?: boolean }
   /** Rebase and merge: copies every commit of `from` onto `into`. */
   | { t: 'land', from: string, into: string, tag?: string }
@@ -70,7 +70,10 @@ function laneColor(name: string, ticket: () => string) {
   return BRANCH_COLORS[name] ?? (name.startsWith('release/') ? 'rel' : ticket())
 }
 
-function countNodes(steps: Step[]) {
+/** The part of a step the graph needs. */
+export type GraphStep = Pick<Step, 'ops'>
+
+function countNodes(steps: GraphStep[]) {
   const commits: Record<string, number> = {}
   let total = 0
   const add = (branch: string, n: number) => {
@@ -93,7 +96,7 @@ function countNodes(steps: Step[]) {
 }
 
 /** Builds the graph as it looks after `steps[current]`. */
-export function buildGraph(steps: Step[], current: number): Graph {
+export function buildGraph(steps: GraphStep[], current: number): Graph {
   const lanes: Lane[] = []
   const nodes: Node[] = []
   const edges: Edge[] = []
@@ -145,7 +148,7 @@ export function buildGraph(steps: Step[], current: number): Graph {
       case 'commit': {
         ensureLane(op.b)
         const a = tip[op.b]
-        const b = addNode(op.b, step, { id: op.id, tag: op.tag })
+        const b = addNode(op.b, step, { id: op.id, tag: op.tag, warn: op.warn })
         if (a)
           edges.push({ a, b, color: b.color })
         break

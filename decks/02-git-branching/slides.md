@@ -79,3 +79,13 @@ For client work: one branch per ticket, testing on UAT, and the client may relea
 
 [click] Never reuse a release branch.
 -->
+
+---
+layout: none
+---
+
+<Quiz />
+
+<!--
+Pick an answer to see why. The arrow keys move between questions, and the last click shows the score.
+-->
