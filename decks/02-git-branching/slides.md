@@ -1,0 +1,81 @@
+---
+title: Git Branching for Agents
+fonts:
+  sans: IBM Plex Sans
+  mono: JetBrains Mono
+layout: none
+---
+
+<BaselineLab />
+
+<!--
+Many teams deploy from two branches and use plain merges for everything. Step through it and count the merge commits.
+
+[click] Three tickets, three agents, all from production.
+
+[click] uat is the shared test branch, so all three tickets land there together.
+
+[click] None of these four merges carry work of their own. Each PR gets harder to review.
+
+[click] uat cannot be promoted because it contains 202. Any conflict between 201 and 203 is fixed on production, untested on uat.
+
+[click] Both branches need syncing after every release.
+
+[click] On production: P1, H, a1, a2 and c1 are real. m1, m3, R1 and R2 are merges. Trunk-based and selective promotion both give main one commit per ticket and no merge commits.
+-->
+
+---
+layout: none
+---
+
+<TrunkLab />
+
+<!--
+Trunk-based development suits internal products that deploy several times a day. A ticket branch lives for hours, two days at most. Unfinished features sit behind feature flags.
+
+[click] One worktree and one branch per ticket, so parallel agents cannot overwrite each other.
+
+[click] The agent commits as often as it likes. These commits get squashed later.
+
+[click] main keeps moving even when branches live for hours. CI does not run on a conflicting PR.
+
+[click] Old B and C fade because rebase replaces them. The PR updates, the conflict clears and CI runs. Switch to "Merge" to show the common mistake, then switch back.
+
+[click] The branch already sits on main and the conflict is settled, so the squash applies cleanly. main deploys to staging/UAT on every merge.
+
+[click] After a squash merge, the branch's old commits are unrelated to main. New commits there bring shipped work back into the next PR.
+
+[click] The tag, not the merge, triggers production. Never move or delete a pushed tag.
+
+[click] Two more agents, two more worktrees, both from the new main.
+
+[click] Short branches make the rebase trivial, so conflict risk stays low.
+-->
+
+---
+layout: none
+---
+
+<SelectiveLab />
+
+<!--
+For client work: one branch per ticket, testing on UAT, and the client may release only some tickets. The controls restart from the client's decision. The notes below follow the default scenario.
+
+[click] These branches live for days, until the release decision.
+
+[click] Fixing the 201/203 conflict in a ticket branch would pull in the other ticket's code. It is resolved later, on the way into the release branch, and only if both ship.
+
+[click] Change the approvals, the conflict or the landing here to see the effect.
+
+[click] Always cut from the latest main.
+
+[click] Order tickets by least conflict or by dependency.
+
+[click] The conflict is fixed once, and main is untouched. If only one of 201 and 203 ships, this step disappears.
+
+[click] The rebased PR is clean.
+
+[click] Run CI and a UAT check on the release branch first: it is the first place the combined code exists. If main moved during the release, rebase the release branch onto it.
+
+[click] Never reuse a release branch.
+-->
