@@ -6,6 +6,35 @@ fonts:
 layout: none
 ---
 
+<Cover title="Git Branching for Agents" subtitle="How to land parallel work from many agents without a messy history" />
+
+<!--
+Several agents can finish tickets at the same time. The branching model decides whether that work lands cleanly.
+-->
+
+---
+layout: none
+---
+
+<div class="git-lab agenda">
+  <h1>Agenda</h1>
+  <ol>
+    <li><Link to="baseline">The history most teams already have</Link><p>Two environment branches and plain merges, and what they cost.</p></li>
+    <li><Link to="trunk">Trunk-based development</Link><p>For internal products that deploy several times a day.</p></li>
+    <li><Link to="selective">Selective promotion</Link><p>For client work where only some tickets ship.</p></li>
+    <li><Link to="quiz">Quiz</Link><p>15 questions on choosing a model and the next git step.</p></li>
+  </ol>
+</div>
+
+<!--
+First the problem, then two models that solve it, then a quiz. Each title links to its section.
+-->
+
+---
+layout: none
+routeAlias: baseline
+---
+
 <BaselineLab />
 
 <!--
@@ -26,6 +55,7 @@ Many teams deploy from two branches and use plain merges for everything. Step th
 
 ---
 layout: none
+routeAlias: trunk
 ---
 
 <TrunkLab />
@@ -54,6 +84,7 @@ Trunk-based development suits internal products that deploy several times a day.
 
 ---
 layout: none
+routeAlias: selective
 ---
 
 <SelectiveLab />
@@ -86,6 +117,7 @@ For client work: one branch per ticket, testing on UAT, and the client may relea
 
 ---
 layout: none
+routeAlias: quiz
 ---
 
 <Quiz />
