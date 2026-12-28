@@ -35,6 +35,10 @@ html.dark .git-lab {
 .git-lab .lane-label.done span { text-decoration: line-through; }
 .git-lab .lane-label em { font-style: normal; color: var(--good); }
 
+/* For graphs with few lanes and commits. */
+.git-lab.large-graph .stage { zoom: 1.4; }
+.git-lab.large-graph .graph { margin-left: 90px; }
+
 .git-lab .step { flex: 1; min-height: 0; display: flex; gap: 24px; align-items: flex-start; }
 .git-lab .step-text { flex: 1; display: grid; gap: 7px; max-width: 62ch; }
 .git-lab .note { color: var(--muted); font-size: 14px; }
@@ -69,7 +73,7 @@ html.dark .git-lab {
 @keyframes git-connect { from { stroke-dashoffset: 1; } }
 @keyframes git-leave { to { opacity: 0; } }
 @keyframes git-dim { from { opacity: 1; } }
-@keyframes git-slide { from { transform: translateX(var(--dx)); } }
+@keyframes git-slide { from { transform: translate(var(--dx), var(--dy)); } }
 @keyframes git-squash {
   0% { transform: translate(0, 0); opacity: 1; }
   40% { transform: translate(var(--gx), 0); opacity: 1; }

@@ -19,6 +19,7 @@ layout: none
 <div class="git-lab agenda">
   <h1>Agenda</h1>
   <ol>
+    <li><Link to="merge-methods">Four ways to land a branch</Link><p>What merge, fast-forward, rebase and squash do to the commit graph.</p></li>
     <li><Link to="baseline">The history most teams already have</Link><p>Two environment branches and plain merges, and what they cost.</p></li>
     <li><Link to="trunk">Trunk-based development</Link><p>For internal products that deploy several times a day.</p></li>
     <li><Link to="selective">Selective promotion</Link><p>For client work where only some tickets ship.</p></li>
@@ -27,7 +28,34 @@ layout: none
 </div>
 
 <!--
-First the problem, then two models that solve it, then a quiz. Each title links to its section.
+First how each merge method works, then the problem, then two models that solve it, then a quiz. Each title links to its section.
+-->
+
+---
+layout: none
+routeAlias: merge-methods
+---
+
+<MergeMethodsLab />
+
+<!--
+Every strategy in this deck is built from these four operations. Watch what each one adds to main. Start with a merge: both branches have new commits.
+
+[click] M has two parents, X and C. B and C keep their hashes, and main gains one extra commit.
+
+[click] Now main has not moved since the branch started.
+
+[click] No new commit. main moves forward to C, so both names point at the same commit.
+
+[click] Back to the diverged case, this time with a rebase.
+
+[click] B and C are replayed on X. B′ and C′ have the same changes and new hashes.
+
+[click] A rebase alone does not change main. It makes the fast-forward possible again.
+
+[click] Same diverged start, last method.
+
+[click] S has one parent, X. Git does not record that S came from feature.
 -->
 
 ---
