@@ -7,6 +7,8 @@ export type Op =
   /** Rebase and merge: copies every commit of `from` onto `into`. */
   | { t: 'land', from: string, into: string, tag?: string }
   | { t: 'rebase', b: string, onto: string, ids: string[], tag?: string }
+  /** Drops every commit of `b` and points it at the tip of `to`. */
+  | { t: 'reset', b: string, to: string, tag?: string }
   | { t: 'tag', b: string, tag: string, warn?: boolean }
   | { t: 'pipe', b: string, pipe: string, color: string, label: string }
   | { t: 'delete', b: string }
@@ -32,11 +34,12 @@ interface Node {
   y: number
   tag?: string
   warn?: boolean
-  /** Step at which a rebase replaced this node. */
+  /** Step at which a rebase or reset replaced this node. */
   fadedStep?: number
-  /** Commit this one was rebased from, and its position in the replay. */
+  /** A rebase moved this commit away, so it is no longer drawn. A reset leaves it faded instead. */
+  moved?: boolean
+  /** Node this one moved from in a rebase or reset. */
   origin?: Node
-  order: number
   /** Commits a squash merge collapses into this one. */
   squashSrc: Node[]
 }
@@ -55,6 +58,9 @@ const RIGHT = 56
 const Y0 = 42
 const R = 12
 const PIPE_GAP = 50
+/** A rebase or reset plays in order: old lines leave, commits move, new lines connect. Seconds. */
+const MOVE_START = 0.5
+const MOVE_TIME = 0.9
 const PIPE_DY = 28
 const TICKET_COLORS = ['t1', 't2', 't3']
 const BRANCH_COLORS: Record<string, string> = { main: 'main', production: 'main', uat: 'uat' }
@@ -81,7 +87,7 @@ function countNodes(steps: GraphStep[]) {
     total += n
   }
   for (const op of steps.flatMap(s => s.ops)) {
-    if (op.t === 'branch')
+    if (op.t === 'branch' || op.t === 'reset')
       total++
     else if (op.t === 'commit')
       add(op.b, 1)
@@ -126,7 +132,6 @@ export function buildGraph(steps: GraphStep[], current: number): Graph {
       color: lanes[lane].color,
       x: X0 + nodes.length * dx,
       y: laneY(lane),
-      order: 0,
       squashSrc: [],
       ...props,
     }
@@ -173,15 +178,27 @@ export function buildGraph(steps: GraphStep[], current: number): Graph {
         break
       }
       case 'rebase': {
-        const olds = hist[op.b].filter(n => n.kind === 'commit')
-        hist[op.b].forEach(n => n.fadedStep = step)
+        const live = hist[op.b].filter(n => !n.moved)
+        const olds = live.filter(n => n.kind === 'commit')
+        live.forEach((n) => {
+          n.fadedStep = step
+          n.moved = true
+        })
         let a = tip[op.onto]
         op.ids.forEach((id, order) => {
           const tag = order === op.ids.length - 1 ? op.tag : undefined
-          const b = addNode(op.b, step, { id, tag, origin: olds[order], order })
+          const b = addNode(op.b, step, { id, tag, origin: olds[order] })
           edges.push({ a, b, color: b.color, out: order === 0 })
           a = b
         })
+        break
+      }
+      case 'reset': {
+        const origin = tip[op.b]
+        hist[op.b].forEach(n => n.fadedStep ??= step)
+        const a = tip[op.to]
+        const b = addNode(op.b, step, { kind: 'fork', tag: op.tag, origin })
+        edges.push({ a, b, color: b.color, out: true })
         break
       }
       case 'tag':
@@ -230,36 +247,51 @@ export function drawGraph(g: Graph, current: number, height: number): string {
   const faded = (n: Node) => n.fadedStep !== undefined
   const fading = (n: Node) => n.fadedStep === current
   const opacity = (on: boolean) => on ? ' opacity=".28"' : ''
+  const movers = g.nodes.filter(n => n.step === current && n.origin)
+  const landed = MOVE_START + MOVE_TIME
 
   let s = `<svg width="${WIDTH}" height="${height}" viewBox="0 0 ${WIDTH} ${height}" role="img" aria-label="Git commit graph">`
   s += g.lanes.map((_, i) => guide(laneY(i))).join('')
 
   for (const e of g.edges) {
     const { a, b } = e
+    const gone = [a, b].filter(n => n.moved)
+    if (gone.length && !gone.some(fading))
+      continue
     const cls = ['edge']
     let style = ''
-    if (fading(a) || fading(b))
-      cls.push('dimming')
-    if (b.step === current && (b.origin || b.squashSrc.length)) {
-      cls.push('late')
-      style = ` style="animation-delay:${b.origin ? 0.9 + b.order * 0.5 : 1.1}s"`
+    if (gone.length) {
+      cls.push('leaving')
     }
-    s += `<path class="${cls.join(' ')}"${style} d="${edgePath(e)}" stroke="${colorVar(e.color)}"${opacity(faded(a) || faded(b))}${e.dashed ? ' stroke-dasharray="6 5"' : ''}/>`
+    else if (fading(a) || fading(b)) {
+      cls.push('dimming')
+    }
+    if (movers.includes(b)) {
+      cls.push('connect')
+      style = ` pathLength="1" style="animation-delay:${landed}s"`
+    }
+    else if (b.step === current && b.squashSrc.length) {
+      cls.push('late')
+      style = ' style="animation-delay:1.1s"'
+    }
+    s += `<path class="${cls.join(' ')}"${style} d="${edgePath(e)}" stroke="${colorVar(e.color)}"${opacity([a, b].some(n => faded(n) && !n.moved))}${e.dashed ? ' stroke-dasharray="6 5"' : ''}/>`
   }
 
   for (const n of g.nodes) {
+    if (n.moved && !(n.kind === 'fork' && fading(n)))
+      continue
     const fresh = n.step === current
     const cls: string[] = []
     let style = ''
     if (fresh)
-      cls.push(n.origin ? 'fly' : 'fresh')
+      cls.push(n.origin ? 'slide' : 'fresh')
     if (fading(n))
-      cls.push('dimming')
+      cls.push(n.moved ? 'leaving' : 'dimming')
     if (fresh && n.origin)
-      style = ` style="--dx:${n.origin.x - n.x}px;--dy:${n.origin.y - n.y}px;animation-delay:${0.3 + n.order * 0.5}s"`
+      style = ` style="--dx:${n.origin.x - n.x}px;animation-delay:${MOVE_START}s"`
     else if (fresh && n.squashSrc.length)
       style = ' style="animation-delay:1.1s"'
-    s += `<g class="${cls.join(' ')}"${style}${opacity(faded(n))}>`
+    s += `<g class="${cls.join(' ')}"${style}${opacity(faded(n) && !n.moved)}>`
     if (n.kind === 'fork') {
       s += circle(n, 'node-f', 6)
     }
@@ -267,23 +299,25 @@ export function drawGraph(g: Graph, current: number, height: number): string {
       if (fresh)
         s += circle(n, 'halo', R + 5)
       s += circle(n) + label(n)
-      if (n.tag) {
-        const w = pillWidth(n.tag)
-        s += `<rect x="${n.x - w / 2}" y="${n.y - 36}" width="${w}" height="17" rx="8.5" fill="${n.warn ? 'var(--bad)' : colorVar(n.color)}"/>`
-        s += `<text class="pill-t" x="${n.x}" y="${n.y - 27.5}">${esc(n.tag)}</text>`
-      }
+    }
+    if (n.tag) {
+      const w = pillWidth(n.tag)
+      s += `<rect x="${n.x - w / 2}" y="${n.y - 36}" width="${w}" height="17" rx="8.5" fill="${n.warn ? 'var(--bad)' : colorVar(n.color)}"/>`
+      s += `<text class="pill-t" x="${n.x}" y="${n.y - 27.5}">${esc(n.tag)}</text>`
     }
     s += '</g>'
   }
 
   s += g.pipes.map((_, i) => guide(pipeY(g, i))).join('')
+  // A run on a moved commit waits until the commit is in place.
+  const wait = (r: Run) => r.step === current && movers.includes(r.src) ? ` style="animation-delay:${landed}s"` : ''
   for (const r of g.runs) {
-    s += `<line x1="${r.src.x}" x2="${r.src.x}" y1="${r.src.y + R + 2}" y2="${pipeY(g, r.pipe) - 10}" stroke="${colorVar(r.color)}" stroke-width="1.5" stroke-dasharray="3 4"/>`
+    s += `<line class="${wait(r) && 'late'}"${wait(r)} x1="${r.src.x}" x2="${r.src.x}" y1="${r.src.y + R + 2}" y2="${pipeY(g, r.pipe) - 10}" stroke="${colorVar(r.color)}" stroke-width="1.5" stroke-dasharray="3 4"/>`
   }
   for (const r of g.runs) {
     const y = pipeY(g, r.pipe)
     const w = pillWidth(r.label)
-    s += `<g class="${r.step === current ? 'fresh' : ''}"><rect x="${r.src.x - w / 2}" y="${y - 10}" width="${w}" height="20" rx="10" fill="${colorVar(r.color)}"/><text class="pill-t" x="${r.src.x}" y="${y}">${esc(r.label)}</text></g>`
+    s += `<g class="${r.step === current ? 'fresh' : ''}"${wait(r)}><rect x="${r.src.x - w / 2}" y="${y - 10}" width="${w}" height="20" rx="10" fill="${colorVar(r.color)}"/><text class="pill-t" x="${r.src.x}" y="${y}">${esc(r.label)}</text></g>`
   }
 
   // Ghost copies of squashed commits gather at the branch tip, then move to the new commit.

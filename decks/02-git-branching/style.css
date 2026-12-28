@@ -58,18 +58,18 @@ html.dark .git-lab {
 .git-lab .pill-t { font: 600 9.5px var(--mono); fill: var(--pill-ink); text-anchor: middle; dominant-baseline: central; }
 .git-lab .halo { fill: none; stroke-width: 3; opacity: .35; }
 .git-lab .fresh { transform-box: fill-box; transform-origin: center; animation: git-pop .35s ease-out backwards; }
-.git-lab .fly { animation: git-fly .9s ease-in-out backwards; }
+.git-lab .slide { animation: git-slide .9s ease-in-out backwards; }
 .git-lab .late { animation: git-fade-in .4s ease-out backwards; }
+.git-lab .connect { stroke-dasharray: 1; animation: git-connect .5s ease-out backwards; }
+.git-lab .leaving { animation: git-leave .4s ease-in forwards; }
 .git-lab .dimming { animation: git-dim .6s ease-out backwards; }
 .git-lab .ghost { animation: git-squash 1.2s ease-in-out forwards; }
 @keyframes git-pop { from { transform: scale(.4); opacity: 0; } }
 @keyframes git-fade-in { from { opacity: 0; } }
+@keyframes git-connect { from { stroke-dashoffset: 1; } }
+@keyframes git-leave { to { opacity: 0; } }
 @keyframes git-dim { from { opacity: 1; } }
-@keyframes git-fly {
-  0% { transform: translate(var(--dx), var(--dy)); }
-  50% { transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5 - 34px)); }
-  100% { transform: translate(0, 0); }
-}
+@keyframes git-slide { from { transform: translateX(var(--dx)); } }
 @keyframes git-squash {
   0% { transform: translate(0, 0); opacity: 1; }
   40% { transform: translate(var(--gx), 0); opacity: 1; }
@@ -77,9 +77,22 @@ html.dark .git-lab {
   100% { transform: translate(var(--tx), var(--ty)); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .git-lab .fresh, .git-lab .fly, .git-lab .late, .git-lab .dimming { animation: none; }
-  .git-lab .ghost { display: none; }
+  .git-lab .fresh, .git-lab .slide, .git-lab .late, .git-lab .connect, .git-lab .dimming { animation: none; }
+  .git-lab .ghost, .git-lab .leaving { display: none; }
 }
+
+/* cover and agenda */
+.git-lab.cover { justify-content: center; gap: 40px; }
+.git-lab.cover h1 { font-size: 52px; line-height: 1.1; }
+.git-lab.cover p { margin-top: 12px; font-size: 20px; color: var(--muted); }
+.git-lab.agenda { gap: 32px; padding-top: 44px; }
+.git-lab.agenda h1 { font-size: 36px; }
+.git-lab.agenda ol { display: grid; gap: 24px; margin: 0; padding: 0; list-style: none; counter-reset: agenda; }
+.git-lab.agenda li { display: grid; grid-template-columns: 44px 1fr; margin: 0; padding: 0; counter-increment: agenda; }
+.git-lab.agenda li::before { content: counter(agenda); grid-row: span 2; font: 600 24px/1.3 var(--mono); color: var(--accent); }
+.git-lab.agenda a { justify-self: start; font-size: 24px; font-weight: 600; line-height: 1.3; color: var(--ink); border: 0; }
+.git-lab.agenda a:hover { color: var(--accent); }
+.git-lab.agenda li p { font-size: 16px; color: var(--muted); }
 
 /* quiz */
 .git-lab .score { font-size: 13px; color: var(--muted); }
