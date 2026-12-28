@@ -7,6 +7,8 @@ export type Op =
   /** Rebase and merge: copies every commit of `from` onto `into`. */
   | { t: 'land', from: string, into: string, tag?: string }
   | { t: 'rebase', b: string, onto: string, ids: string[], tag?: string }
+  /** Drops every commit of `b` and points it at the tip of `to`. */
+  | { t: 'reset', b: string, to: string, tag?: string }
   | { t: 'tag', b: string, tag: string, warn?: boolean }
   | { t: 'pipe', b: string, pipe: string, color: string, label: string }
   | { t: 'delete', b: string }
@@ -32,9 +34,9 @@ interface Node {
   y: number
   tag?: string
   warn?: boolean
-  /** Step at which a rebase replaced this node. */
+  /** Step at which a rebase or reset replaced this node. */
   fadedStep?: number
-  /** Commit this one was rebased from, and its position in the replay. */
+  /** Node this one moved from in a rebase or reset, and its position in the replay. */
   origin?: Node
   order: number
   /** Commits a squash merge collapses into this one. */
@@ -81,7 +83,7 @@ function countNodes(steps: GraphStep[]) {
     total += n
   }
   for (const op of steps.flatMap(s => s.ops)) {
-    if (op.t === 'branch')
+    if (op.t === 'branch' || op.t === 'reset')
       total++
     else if (op.t === 'commit')
       add(op.b, 1)
@@ -184,6 +186,14 @@ export function buildGraph(steps: GraphStep[], current: number): Graph {
         })
         break
       }
+      case 'reset': {
+        const origin = tip[op.b]
+        hist[op.b].forEach(n => n.fadedStep ??= step)
+        const a = tip[op.to]
+        const b = addNode(op.b, step, { kind: 'fork', tag: op.tag, origin })
+        edges.push({ a, b, color: b.color, out: true })
+        break
+      }
       case 'tag':
         tip[op.b].tag = op.tag
         tip[op.b].warn = op.warn
@@ -267,11 +277,11 @@ export function drawGraph(g: Graph, current: number, height: number): string {
       if (fresh)
         s += circle(n, 'halo', R + 5)
       s += circle(n) + label(n)
-      if (n.tag) {
-        const w = pillWidth(n.tag)
-        s += `<rect x="${n.x - w / 2}" y="${n.y - 36}" width="${w}" height="17" rx="8.5" fill="${n.warn ? 'var(--bad)' : colorVar(n.color)}"/>`
-        s += `<text class="pill-t" x="${n.x}" y="${n.y - 27.5}">${esc(n.tag)}</text>`
-      }
+    }
+    if (n.tag) {
+      const w = pillWidth(n.tag)
+      s += `<rect x="${n.x - w / 2}" y="${n.y - 36}" width="${w}" height="17" rx="8.5" fill="${n.warn ? 'var(--bad)' : colorVar(n.color)}"/>`
+      s += `<text class="pill-t" x="${n.x}" y="${n.y - 27.5}">${esc(n.tag)}</text>`
     }
     s += '</g>'
   }

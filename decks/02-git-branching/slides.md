@@ -59,25 +59,29 @@ layout: none
 <SelectiveLab />
 
 <!--
-For client work: one branch per ticket, testing on UAT, and the client may release only some tickets. The controls restart from the client's decision. The notes below follow the default scenario.
+For client work: one branch per ticket, testing on UAT, and the client may release only some tickets.
 
 [click] These branches live for days, until the release decision.
 
-[click] Fixing the 201/203 conflict in a ticket branch would pull in the other ticket's code. It is resolved later, on the way into the release branch, and only if both ship.
+[click] Fixing the 201/203 conflict in a ticket branch would pull in the other ticket's code. It is resolved later, on the way into the release branch, because both ship.
 
-[click] Change the approvals, the conflict or the landing here to see the effect.
+[click] 201 and 203 ship now. 202 waits for the next round.
 
 [click] Always cut from the latest main.
 
 [click] Order tickets by least conflict or by dependency.
 
-[click] The conflict is fixed once, and main is untouched. If only one of 201 and 203 ships, this step disappears.
+[click] The conflict is fixed once, and main is untouched.
 
 [click] The rebased PR is clean.
 
 [click] Run CI and a UAT check on the release branch first: it is the first place the combined code exists. If main moved during the release, rebase the release branch onto it.
 
-[click] Never reuse a release branch.
+[click] Never reuse a release branch. uat is reset, not merged: the old merges go, and with them the rejected copy of 202.
+
+[click] 202 was never merged to main, so its branch is still needed. Rebasing it now surfaces any conflict with 201 and 203 before UAT.
+
+[click] uat now holds main plus 202, so the client tests what the next release would contain. From here the cycle repeats.
 -->
 
 ---

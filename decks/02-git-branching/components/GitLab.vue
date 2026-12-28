@@ -10,7 +10,7 @@ const { current, goTo, releaseFocus } = useSteps(() => props.steps.length)
 const step = computed(() => props.steps[current.value])
 
 const replays = ref(0)
-const canReplay = computed(() => step.value.ops.some(o => o.t === 'rebase' || o.t === 'land' || (o.t === 'merge' && o.squash)))
+const canReplay = computed(() => step.value.ops.some(o => o.t === 'rebase' || o.t === 'reset' || o.t === 'land' || (o.t === 'merge' && o.squash)))
 
 const copied = ref(false)
 watch(step, () => copied.value = false)
