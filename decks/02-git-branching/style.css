@@ -58,18 +58,18 @@ html.dark .git-lab {
 .git-lab .pill-t { font: 600 9.5px var(--mono); fill: var(--pill-ink); text-anchor: middle; dominant-baseline: central; }
 .git-lab .halo { fill: none; stroke-width: 3; opacity: .35; }
 .git-lab .fresh { transform-box: fill-box; transform-origin: center; animation: git-pop .35s ease-out backwards; }
-.git-lab .fly { animation: git-fly .9s ease-in-out backwards; }
+.git-lab .slide { animation: git-slide .9s ease-in-out backwards; }
 .git-lab .late { animation: git-fade-in .4s ease-out backwards; }
+.git-lab .connect { stroke-dasharray: 1; animation: git-connect .5s ease-out backwards; }
+.git-lab .leaving { animation: git-leave .4s ease-in forwards; }
 .git-lab .dimming { animation: git-dim .6s ease-out backwards; }
 .git-lab .ghost { animation: git-squash 1.2s ease-in-out forwards; }
 @keyframes git-pop { from { transform: scale(.4); opacity: 0; } }
 @keyframes git-fade-in { from { opacity: 0; } }
+@keyframes git-connect { from { stroke-dashoffset: 1; } }
+@keyframes git-leave { to { opacity: 0; } }
 @keyframes git-dim { from { opacity: 1; } }
-@keyframes git-fly {
-  0% { transform: translate(var(--dx), var(--dy)); }
-  50% { transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5 - 34px)); }
-  100% { transform: translate(0, 0); }
-}
+@keyframes git-slide { from { transform: translateX(var(--dx)); } }
 @keyframes git-squash {
   0% { transform: translate(0, 0); opacity: 1; }
   40% { transform: translate(var(--gx), 0); opacity: 1; }
@@ -77,8 +77,8 @@ html.dark .git-lab {
   100% { transform: translate(var(--tx), var(--ty)); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .git-lab .fresh, .git-lab .fly, .git-lab .late, .git-lab .dimming { animation: none; }
-  .git-lab .ghost { display: none; }
+  .git-lab .fresh, .git-lab .slide, .git-lab .late, .git-lab .connect, .git-lab .dimming { animation: none; }
+  .git-lab .ghost, .git-lab .leaving { display: none; }
 }
 
 /* quiz */

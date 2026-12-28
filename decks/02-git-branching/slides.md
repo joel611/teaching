@@ -39,7 +39,7 @@ Trunk-based development suits internal products that deploy several times a day.
 
 [click] main keeps moving even when branches live for hours. CI does not run on a conflicting PR.
 
-[click] Old B and C fade because rebase replaces them. The PR updates, the conflict clears and CI runs. Switch to "Merge" to show the common mistake, then switch back.
+[click] The old line goes, B and C move onto X as B′ and C′, then a new line connects them. Under the hood they are new commits. The PR updates, the conflict clears and CI runs. Switch to "Merge" to show the common mistake, then switch back.
 
 [click] The branch already sits on main and the conflict is settled, so the squash applies cleanly. main deploys to staging/UAT on every merge.
 
