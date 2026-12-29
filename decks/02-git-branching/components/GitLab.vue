@@ -9,8 +9,15 @@ const props = defineProps<{ title: string, steps: Step[] }>()
 const { current, goTo, releaseFocus } = useSteps(() => props.steps.length)
 const step = computed(() => props.steps[current.value])
 
+/** The steps since the last `restart`, which share one graph. */
+const example = computed(() => {
+  const start = Math.max(0, props.steps.findLastIndex((s, i) => s.restart && i <= current.value))
+  const end = props.steps.findIndex((s, i) => s.restart && i > start)
+  return { start, steps: props.steps.slice(start, end < 0 ? undefined : end) }
+})
+
 const replays = ref(0)
-const canReplay = computed(() => step.value.ops.some(o => o.t === 'rebase' || o.t === 'reset' || o.t === 'land' || (o.t === 'merge' && o.squash)))
+const canReplay = computed(() => step.value.ops.some(o => ['rebase', 'reset', 'land', 'ff', 'merge'].includes(o.t)))
 
 const copied = ref(false)
 watch(step, () => copied.value = false)
@@ -29,7 +36,7 @@ async function copy() {
       </div>
     </header>
 
-    <GitGraph :key="replays" :steps="steps" :current="current" />
+    <GitGraph :key="replays" :steps="example.steps" :current="current - example.start" />
 
     <div class="step">
       <div class="step-text" aria-live="polite">

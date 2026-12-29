@@ -4,6 +4,8 @@ export type Op =
   | { t: 'branch', name: string, from: string }
   | { t: 'commit', b: string, id: string, tag?: string, warn?: boolean }
   | { t: 'merge', from: string, into: string, id: string, tag?: string, warn?: boolean, squash?: boolean }
+  /** Fast-forward: `into` takes the commits of `from` as they are, with no copies and no merge commit. */
+  | { t: 'ff', from: string, into: string, tag?: string }
   /** Rebase and merge: copies every commit of `from` onto `into`. */
   | { t: 'land', from: string, into: string, tag?: string }
   | { t: 'rebase', b: string, onto: string, ids: string[], tag?: string }
@@ -20,6 +22,8 @@ export interface Step {
   note?: string
   warn?: string
   cmd?: string
+  /** Clears the graph, so this step starts a new example. */
+  restart?: boolean
   ops: Op[]
 }
 
@@ -34,11 +38,11 @@ interface Node {
   y: number
   tag?: string
   warn?: boolean
-  /** Step at which a rebase or reset replaced this node. */
+  /** Step at which a rebase, reset or fast-forward replaced this node. */
   fadedStep?: number
-  /** A rebase moved this commit away, so it is no longer drawn. A reset leaves it faded instead. */
+  /** A rebase or fast-forward moved this commit away, so it is no longer drawn. A reset leaves it faded instead. */
   moved?: boolean
-  /** Node this one moved from in a rebase or reset. */
+  /** Node this one moved from in a rebase, reset or fast-forward. */
   origin?: Node
   /** Commits a squash merge collapses into this one. */
   squashSrc: Node[]
@@ -58,7 +62,7 @@ const RIGHT = 56
 const Y0 = 42
 const R = 12
 const PIPE_GAP = 50
-/** A rebase or reset plays in order: old lines leave, commits move, new lines connect. Seconds. */
+/** A rebase, reset or fast-forward plays in order: old lines leave, commits move, new lines connect. Seconds. */
 const MOVE_START = 0.5
 const MOVE_TIME = 0.9
 const PIPE_DY = 28
@@ -95,7 +99,7 @@ function countNodes(steps: GraphStep[]) {
       add(op.into, 1)
     else if (op.t === 'rebase')
       add(op.b, op.ids.length)
-    else if (op.t === 'land')
+    else if (op.t === 'land' || op.t === 'ff')
       add(op.into, commits[op.from])
   }
   return total
@@ -166,6 +170,21 @@ export function buildGraph(steps: GraphStep[], current: number): Graph {
           : []
         const b = addNode(op.into, step, { id: op.id, tag: op.tag, warn: op.warn, squashSrc })
         edges.push({ a, b, color: b.color }, { a: src, b, color: src.color, dashed: op.squash })
+        break
+      }
+      case 'ff': {
+        const live = hist[op.from].filter(n => !n.moved)
+        const olds = live.filter(n => n.kind === 'commit')
+        live.forEach((n) => {
+          n.fadedStep = step
+          n.moved = true
+        })
+        olds.forEach((origin, i) => {
+          const a = tip[op.into]
+          const b = addNode(op.into, step, { id: origin.id, x: origin.x, tag: i === olds.length - 1 ? op.tag : undefined, origin })
+          edges.push({ a, b, color: b.color })
+        })
+        tip[op.from] = tip[op.into]
         break
       }
       case 'land': {
@@ -270,6 +289,10 @@ export function drawGraph(g: Graph, current: number, height: number): string {
       cls.push('connect')
       style = ` pathLength="1" style="animation-delay:${landed}s"`
     }
+    else if (b.step === current && a.lane !== b.lane && !e.out && !e.dashed) {
+      cls.push('connect')
+      style = ' pathLength="1"'
+    }
     else if (b.step === current && b.squashSrc.length) {
       cls.push('late')
       style = ' style="animation-delay:1.1s"'
@@ -288,7 +311,7 @@ export function drawGraph(g: Graph, current: number, height: number): string {
     if (fading(n))
       cls.push(n.moved ? 'leaving' : 'dimming')
     if (fresh && n.origin)
-      style = ` style="--dx:${n.origin.x - n.x}px;animation-delay:${MOVE_START}s"`
+      style = ` style="--dx:${n.origin.x - n.x}px;--dy:${n.origin.y - n.y}px;animation-delay:${MOVE_START}s"`
     else if (fresh && n.squashSrc.length)
       style = ' style="animation-delay:1.1s"'
     s += `<g class="${cls.join(' ')}"${style}${opacity(faded(n) && !n.moved)}>`
