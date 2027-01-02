@@ -26,11 +26,12 @@ This deck is for developers who already use git. The goal is to move from inline
 2. <Link to="history">From autocomplete to agents</Link> — how the human's job moved
 3. <Link to="today">Where AI fits today</Link> — and this deck's target state
 4. <Link to="loop">The agent does the coding; you approve the PR</Link>
-5. <Link to="scope">Scope, Setup, Implement, Test, Review, Deploy</Link>
-6. <Link to="close">What AI can't do? YET</Link>
+5. <Link to="scope">Scope, Setup, Implement, Test, Prove, Review, Deploy</Link>
+6. <Link to="vdd">Verification-Driven Development</Link> — proof ships with the change
+7. <Link to="close">What AI can't do? YET</Link>
 
 <!--
-Start with the lifecycle, then the history from autocomplete to agents. After the target loop, walk each stage. Close on precise layout, which still needs a human eye.
+Start with the lifecycle, then the history from autocomplete to agents. After the target loop, walk each stage. After Prove it works, name Verification-Driven Development: every change ships with proof produced while it is built. Close on precise layout, which still needs a human eye.
 -->
 
 ---
@@ -251,6 +252,85 @@ This slide bridges Test and Review. pstack's Prove It Works principle: verify ev
 Ask for proof as an artifact you can inspect yourself: the failing test and then the passing one, a before-and-after video, the trace, the screenshot. An artifact beats a plausible explanation, because you can challenge it without replaying the whole run.
 
 Matt Pocock's pr skill puts Evidence in the PR body: screenshots are S-tier; test results and console output are A-tier. Joel's visual-evidence skill in joel611/skills: capture the changed screens or flows, seed data that exercises the change, record video when a still cannot prove the flow, and for a bug fix or visual change capture the same view on the base branch as a labeled before/after pair. Check every file before you share it.
+
+The next three slides name this practice Verification-Driven Development.
+-->
+
+---
+routeAlias: vdd
+---
+
+# Verification-Driven Development
+
+Every change ships with proof that it behaves as intended. The proof is produced while the change is being built.
+
+- Code generation got cheap. Reviewing the result did not.
+- The change is done when that proof exists and can be rerun.
+- A spec says what should be built. Verification says whether it was.
+
+<!--
+This deck uses the recent AI-coding sense of the name. Shiplight's glossary (14 Jul 2026) defines verification-driven development as "a methodology where every change ships with automatically-generated proof that it behaves correctly, produced as a byproduct of building rather than a separate QA phase." TestMu AI (updated 18 Nov 2026) uses the same idea: every change ships with executable evidence that it behaves as intended, produced while the change is being made. TestMu also notes why the name returned: code generation got cheap and reviewing it did not.
+
+The same name is older. TestMu lists three senses: formal verification in safety-critical engineering, concurrent unit testing, and the recent AI-codegen usage. Informal Systems' "Verification-Driven Development: An Informal Guide" uses the formal-methods sense for distributed and concurrent systems, with verification going hand in hand with design. This deck stays with the AI-coding sense.
+
+TestMu: "A specification says what should be built; verification says whether it was." Eleanor Berger and Hugo Bowne-Anderson's Maven lesson "Verification-Driven Development" says to shift effort toward verification, combine agentic review, tests, and visual checks, and verify factory-scale work instead of reading every line. Hugo Bowne-Anderson wrote on X on 29 Dec 2026: "spec-driven development is dead. long live verification-driven development." That is his slogan. This deck still gives the agent a ticket or spec, plus what done means, and adds the requirement that the change arrive with proof.
+
+Nearby writing uses other titles for a related idea. Addy Osmani's "Agentic Verification" (14 Oct 2026) says the bottleneck has moved from writing code to knowing it is correct. ODSC's "Verification-Driven Agentic Workflows" (7 Dec 2026) asks teams to define verification criteria and let the agent iterate until they are met.
+-->
+
+---
+routeAlias: vdd-loop
+zoom: 0.92
+---
+
+# The verification loop
+
+1. Describe the change as intended behavior.
+2. The agent implements it.
+3. In the same session, the agent checks the running app.
+4. Capture that check as a rerunnable test, written from the intent.
+5. Ship the test with the change, so the pull request carries the proof.
+6. Later changes rerun the same test.
+
+A verification that ran once and left no artifact is a demo.
+
+A test written first still counts: failing test, then the code, then the pass.
+
+<!--
+Shiplight and TestMu both present this six-step loop. Shiplight: describe the change as intended behavior; the agent implements it; in the same session the agent verifies by exercising the real application, not by asserting on its own diff; capture a durable, re-runnable test written from intent; that test travels with the change into the pull request, so the reviewer sees proof, not a promise; on later changes the same test re-runs. TestMu: "a verification that happened once and left no artifact is a demo."
+
+TestMu compares this with TDD: TDD writes the test first to drive design, by a human, at unit level. Verification-driven development asks whether proof exists per change, whoever produced it. This deck keeps the Implement slide's test-first loop: failing test, then code, then pass, one vertical slice at a time. A test written first is still the proof that ships with the change.
+
+jostelzer/verification_driven_development is a skill that makes the agent earn "done": checks planned up front as criterion, command, and pass signal; every check seen failing once; closeout reports raw output plus a one-line reading. Terminal states are VERIFIED, READY FOR HUMAN VERIFICATION, or BLOCKED. Zachary Levonian's 7 Jan 2026 write-up of Doll's process keeps the human focused on the interface and the integration tests, with a separate model critiquing the codebase.
+-->
+
+---
+routeAlias: vdd-contrast
+zoom: 0.90
+---
+
+# Proof with the change
+
+| Practice | When proof appears | What review can check |
+| --- | --- | --- |
+| Test-after | After the code, if there is time | Often the code alone |
+| Review-only | Inferred from reading the diff | The source |
+| Verification-driven | While building, with the change | The diff and a check that can fail |
+
+This deck already asks for that proof:
+
+- **Test** — tests are feedback for the agent and evidence for the human.
+- **Prove it works** — check the real thing; show before and after.
+- **Review** — the human judges the evidence, then approves or sends it back.
+
+<!--
+Shiplight's glossary contrasts the three practices. Test-after treats verification as a step that follows building, so the proof lags and often never arrives. Review-only leans on a human reading the diff; reading that a form submits is different from watching it submit, and that gap grows when the author was an agent. Verification-driven development makes the proof a byproduct of building.
+
+Connect this table to the slides just taught. Test: tests are feedback for the agent while it works, and evidence for the human at review; test behavior, not implementation. Prove it works: check the real thing; "it compiles" is not evidence; show before and after. Review: the human approves, or comments and sends the work back to the agent.
+
+The human gate still matters. TestMu: the proof is generated by the thing being proved, so an agent that misread the requirement can write code and a check that share the misreading. Review asks whether the assertion tests behavior. Verification asks whether the change matches the stated intent. Validation, whether that intent was the right one, stays a human product judgment.
+
+Shiplight's longer definition also asks that a check assert the outcome, that it has been seen failing, and that a later repair arrive as a reviewable diff.
 -->
 
 ---
